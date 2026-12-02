@@ -1,0 +1,14 @@
+Clean scientific explanatory diagram, white background, flat vector style, generous margins, sans-serif labels, no decorative clutter. PULSE palette: navy #1e3a5f for box outlines and text, sky blue #38bdf8 and orange #f59e0b as accents.
+Seven labelled rounded boxes, each with a small simple icon, a bold title line and one smaller subtitle line, arranged in two rows.
+Top row, left to right, connected by arrows:
+1. title "Global litter trajectories", subtitle "OceanParcels on HYCOM"
+2. title "Crop to Caribbean region", subtitle "0_Crop_*.py"
+3. title "Particle counts with decay", subtitle "1_RegionalStats.py"
+Bottom row, left to right, connected by arrows:
+4. title "Nested Caribbean runs", subtitle "cm_mpw, cm_uniform"
+5. title "Country statistics tables", subtitle "sum_from, sum_to"
+6. title "JSON and CSV", subtitle "Tables_0_*.py"
+7. title "PDF tables and bar plots", subtitle "Tables_1, Tables_2"
+One extra arrow leaves box 4 downward to an eighth box placed under box 5: title "Hot spot histograms", subtitle "2_ComputeHotSpots.py".
+Boxes 4 and 5 have an orange dashed outline and a small orange tag reading "made outside this repository". All other boxes have a solid navy outline.
+Label text exactly as given. No other text, no invented numbers, no title.

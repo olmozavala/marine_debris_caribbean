@@ -1,0 +1,11 @@
+Clean technical method diagram, white background, flat vector style, left-to-right, sans-serif labels, generous margins. PULSE palette: navy #1e3a5f for box outlines and text, sky blue #38bdf8 and orange #f59e0b as accents.
+Seven labelled rounded boxes in one row, each with a small simple icon, a bold title line and one smaller subtitle line, connected by arrows:
+1. title "Release points", subtitle "coasts and rivers"
+2. title "RK4 advection", subtitle "time step 1 hour"
+3. title "Brownian diffusion", subtitle "constant Kh"
+4. title "Beach test", subtitle "zero velocity"
+5. title "Periodic boundary", subtitle "zonal halo"
+6. title "Daily positions", subtitle "output every 24 hours"
+7. title "Count on 0.1 degree grid", subtitle "hot spots"
+A curved orange arrow goes from box 5 back to box 2, labelled "next time step". Boxes 2, 3, 4 and 5 sit inside one light sky-blue rounded panel labelled "particle kernels".
+Label text exactly as given. No other text, no invented numbers, no title.

@@ -1,0 +1,244 @@
+<section id="overview" data-toc="Overview">
+<h2>Overview</h2>
+<p class="lead">This repository applies the global marine-litter particle model developed at the Center for Ocean-Atmospheric Prediction Studies (COAPS) to the Caribbean Sea, and turns its output into per-country statistics, accumulation maps and animations for the United Nations Environment Programme (UNEP) Caribbean Environment Programme.</p>
+<p>The global model (WorldLitter; Chassignet, Xu and Zavala-Romero, 2021) releases virtual particles every month from coastal and river locations and moves them with OceanParcels, a Lagrangian particle-tracking library, using surface currents from the HYCOM ocean model. Each particle carries a share of the mismanaged plastic waste (MPW) of the country it was released from. The code here does three things with that system: it crops the global trajectories to a Caribbean region of interest, it reformats per-country statistics of a nested Caribbean experiment into tables and bar plots, and it bins particle positions of the nested experiment on a 0.1&deg; grid to locate accumulation hot spots. It is a simulation post-processing project and trains no model.</p>
+<p>Two questions organise the statistics. For a source country: how much of its MPW is still in the ocean, how much has left the region, and on which coasts did the rest beach? For a receiving country: how much MPW beached on it, and where did it come from?</p>
+<div class="callout">
+<p><b>Status.</b> The repository is dormant. The last commit is 49a2ace (2022-11-21), and the working tree holds 20 uncommitted entries (4 modified files, 1 deleted submodule, 15 untracked). The delivered statistics cover releases from 2010 through December of each year from 2017 to 2021 and were written in May 2022. In the three countries documented in both experiments, the nested Caribbean experiment attributes 1.09 times (Venezuela), 2.11 times (Dominican Republic) and 2.15 times (Haiti) as much source MPW as the global experiment for 2021; the repository does not record why the two island sources roughly double.</p>
+</div>
+<div class="callout warn">
+<p><b>Results end in 2021.</b> The global model was extended to December 2025 in November 2026 in the sibling repository <code>ocean_litter</code>. Nothing in this repository has been rerun for 2022&ndash;2025: every table, plot and map on this page stops at December 2021.</p>
+</div>
+<div class="viz" data-chart="stats" data-source="results" data-key="repo"></div>
+<figure class="wide">
+  <img src="figures/particleviz_2021-08-25.jpg" alt="Satellite-style map of the Caribbean Sea and Gulf of Mexico covered by orange particle trails, titled Caribbean's Marine Litter, August 25, 2021.">
+  <figcaption>A frame of the particle animation delivered with the project (<code>Extra_Figures_Videos/pviz-input_boundaries.png</code>), dated 25 August 2021 in the image. It is an existing project figure, not regenerated for this page; the tool that rendered it is outside this repository.</figcaption>
+</figure>
+</section>
+
+<section id="pipeline" data-toc="Pipeline">
+<h2>Pipeline</h2>
+<figure class="wide" id="fig-pipeline">
+  <img src="figures/pipeline.png" alt="Two rows of boxes. Top row: Global litter trajectories (OceanParcels on HYCOM), then Crop to Caribbean region (0_Crop_*.py), then Particle counts with decay (1_RegionalStats.py). Bottom row: Nested Caribbean runs (cm_mpw, cm_uniform) and Country statistics tables (sum_from, sum_to), both dashed and tagged made outside this repository, then JSON and CSV (Tables_0_*.py), then PDF tables and bar plots (Tables_1, Tables_2). A branch from the nested runs leads to Hot spot histograms (2_ComputeHotSpots.py).">
+  <figcaption>The two chains in the repository. The top row works on the global trajectories; the bottom row starts from a nested Caribbean experiment and from statistics tables that other code produced (dashed boxes). Generated schematic; box sizes and icons carry no meaning.</figcaption>
+</figure>
+<div class="pipeline">
+  <div class="step"><b>Crop the global runs</b><span>Keep, for every day, the particles of all earlier monthly releases that lie inside the Caribbean polygon; a second script keeps whole trajectories that cross it, in the original NetCDF layout.</span><code class="where">0_Crop_Global_Data.py, 0_Crop_Keeping_Netcdf_Format.py</code></div>
+  <div class="step"><b>Count particles, with decay</b><span>Daily number of particles inside the region for 2010&ndash;2019, with and without an exponential loss of 5, 10 or 20 years.</span><code class="where">1_RegionalStats.py</code></div>
+  <div class="step"><b>Subset the global tables</b><span>Reduce the global per-country table to Caribbean countries and add the tons that beach on Caribbean coasts (the November 2021 deliverable).</span><code class="where">Regional_Stats_From_Global.py, Regional_Stats_Image_Generator.py</code></div>
+  <div class="step"><b>Parse the Caribbean statistics</b><span>Read the text tables <code>*_from_*CBS*</code> and <code>*_to_*CBS*</code> of each year into one JSON and one CSV per year.</span><code class="where">Tables_0_Make_JSON_Caribbean_Data.py</code></div>
+  <div class="step"><b>Tables, bar plots, comparison</b><span>Render one table image per country and year, multi-year bar plots, and bar plots of Caribbean against global percentages; join the images into PDFs.</span><code class="where">Tables_1_*.py, Tables_2_Global_vs_Caribbean.py, pngTopdf.sh</code></div>
+  <div class="step"><b>Hot spots</b><span>Bin all positions of each monthly uniform release on a 0.1&deg; grid, add the monthly grids, and export NetCDF, GeoTIFF, images and a video.</span><code class="where">2_ComputeHotSpots.py</code></div>
+</div>
+<p>The repository also contains a copy of the global model driver (<code>GlobalModel.py</code>, <code>models/GlobalModel.py</code>, <code>mykernels/</code>) with Slurm launchers (<code>HPC_RUN.sh</code>, <code>generalrun_hpc.sh</code>, <code>generalrun_coaps.sh</code>). <code>HPC_RUN.sh</code> writes one launcher per month from 2010 to 2019 by substituting <code>YEAR</code> and <code>MONTH</code> in a template; each launcher advances a release in 30-day batches, restarting from the previous batch file. In the committed <code>generalrun_hpc.sh</code> the line that would execute the command is commented out, so the script only prints the commands.</p>
+<p>Two inputs of the bottom chain are not produced by anything in this repository. The nested Caribbean trajectories (<code>cm_mpw</code> for MPW-weighted releases, <code>cm_uniform</code> for uniform coastal releases) are read from a collaborator's directory on the COAPS file system, and the per-country statistics tables are read from the HYCOM group directory <code>GLBv0.08/C{year}_12</code>. The repository holds no configuration or script that creates either, so this page describes them as external inputs.</p>
+<p>Two further scripts, <code>GenerateColorScheme_ParticleViz_MPW.py</code> and <code>GenerateColorScheme_ParticleViz_Uniform.py</code>, write colour schemes that group particles by country for the particle animation tool; their outputs are in <code>outputs/</code>.</p>
+</section>
+
+<section id="inputs" data-toc="Inputs">
+<h2>Inputs</h2>
+<div class="viz" data-chart="stats" data-source="results" data-key="inputs"></div>
+<p>The release locations are the only model inputs stored in the repository (in the untracked <code>data/</code> folder). <code>data/processed/COASTS_all_*.cvs</code> and <code>RIVERS_all_*.cvs</code> hold the longitude, latitude and weight of 28,713 coastal and 3,587 river points of the global model; their total, 32,300, equals the constant <code>part_per_release</code> in <code>proj_io/global_data_io.py</code>. The weights add up to 6,435,944, within 1% of the 6.5 million used as a yearly total in <code>2_ComputeHotSpots.py</code>; the files do not state the unit, and their provenance is not recorded in the project. Of these points, 2,453 fall inside the bounding box of the Caribbean region. <code>data/coasts_uniform.csv</code> lists 20,740 coastal points with a country id (40 distinct ids) for the uniform release of the nested experiment.</p>
+<div class="viz" data-chart="map" data-source="results" data-key="release_map"
+     data-caption="Release points of the global model that fall inside the bounding box of the region, coloured by log10 of their weight (unit not stated in the files). Coastal points follow the coastline; river points are few and carry the largest weights."
+     data-options='{"sharedRange": true}'></div>
+<div class="viz" data-chart="map" data-source="results" data-key="uniform_map"
+     data-caption="Every fourth point of data/coasts_uniform.csv. The colour is the country id stored in the file and only separates neighbouring countries; it is not a quantity."></div>
+<figure class="wide">
+  <img src="figures/region.png" alt="Map of the Caribbean and Gulf of Mexico with a purple polygon covering the sea from Mexico to French Guiana and a lighter pink rectangle behind it; country names are labelled.">
+  <figcaption>The region of interest stored in <code>data/Region/</code> (existing figure <code>Region.png</code>). The polygon follows the Central American coast so that the Pacific side is excluded.</figcaption>
+</figure>
+<div class="viz" data-chart="table" data-source="results" data-key="roi_table" data-title="Vertices of data/Region/Caribbean_ROI_90Deg.shp (EPSG:4326)"></div>
+<p>Everything else the scripts read is on COAPS file systems that are not mounted on this workstation, so none of it was inspected for this page: HYCOM GLBv0.08 surface velocity files (the driver reads the folder <code>{year}c</code>, described in <code>proj_utils_loc/io_hycom.py</code> as ocean current plus 1% wind), the ten-year global trajectories, the nested Caribbean trajectories, and the yearly statistics tables. GADM v3.6 country boundaries, used by one notebook, are in <code>/data/Data_Caribbean_Litter_Hotspots/</code>. The project's data description is <code>Test_Data_Proj_Caribbean_Litter_Hotspots/README.md</code>.</p>
+</section>
+
+<section id="method" data-toc="Method">
+<h2>Method</h2>
+<figure class="wide" id="fig-method">
+  <img src="figures/method.png" alt="Seven boxes left to right: Release points (coasts and rivers); inside a panel labelled particle kernels: RK4 advection (time step 1 hour), Brownian diffusion (constant Kh), Beach test (zero velocity), Periodic boundary (zonal halo), with an arrow back labelled next time step; then Daily positions (output every 24 hours) and Count on 0.1 degree grid (hot spots).">
+  <figcaption>What happens to one particle, and how positions become a hot-spot map. Generated schematic. The beach test runs only when the unbeaching option is on; the launchers in the repository turn it off.</figcaption>
+</figure>
+<h3>Particle model</h3>
+<p><code>models/GlobalModel.py</code> builds an OceanParcels field set from the HYCOM files and advances each particle with a fourth-order Runge&ndash;Kutta step followed by a random displacement. With \(\Delta t\) the time step and \(K_h\) a constant diffusivity, the diffusion kernel in <code>mykernels/wl_kernels.py</code> adds to each coordinate</p>
+\[ \Delta x = R\,\sqrt{\frac{2\,K_h\,|\Delta t|}{r}}, \qquad R \sim U(-1,1), \quad r = \tfrac{1}{3}. \]
+<p>A zonal halo makes the domain periodic in longitude, and particles that leave the grid are flagged rather than deleted. An optional set of kernels marks a particle as beached when the interpolated velocity is zero and pushes it back to sea with a precomputed unbeaching field; the launchers pass <code>False</code> for that option (run name <code>YesWinds_YesDiffusion_NoUnbeaching</code>).</p>
+<h3>Regional counts and decay</h3>
+<p><code>1_RegionalStats.py</code> counts the particles inside the region each day and applies an exponential loss to each monthly release, \(N(t) = N_0\,e^{-t/\tau}\), with \(t\) the age of the release in years and \(\tau\) of 5, 10 or 20 years.</p>
+<h3>Statistics tables</h3>
+<p>The <code>Tables_*</code> scripts do not compute transport statistics; they parse the text tables that the statistics code outside the repository wrote. For a source country each table gives the total tons, the tons still in the ocean, the tons that left the domain, and the tons beached per receiving country; for a receiving country it gives the tons beached per source country. The table titles written by <code>Tables_1_MakeTables_Caribbean.py</code> describe a total as tons exported "from 2010 to" the year of the table, so the yearly values are cumulative. How particle counts were converted to tons is not in this repository.</p>
+<h3>Hot spots</h3>
+<p><code>2_ComputeHotSpots.py</code> counts every stored position of a release in the cells of a 0.1&deg; grid over 98.5&deg;W&ndash;51.6&deg;W, 3.9&deg;N&ndash;31&deg;N, using ten processes, and scales the counts by</p>
+\[ \text{tons per particle} = \frac{6.5\times10^{6}}{N_p \times 12}, \]
+<p>where \(N_p\) is the number of particles in the file and 12 the assumed releases per year. The script itself flags this scaling for review ("REVIEW THIS PART"), and it adds 1 to every non-empty cell before saving, so the merged map is best read as a relative density.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Value</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Time step</td><td>1 hour</td><td><code>GlobalModel.dt</code>, config/MainConfig.py</td></tr>
+<tr><td>Output frequency</td><td>24 hours</td><td><code>GlobalModel.output_freq</code></td></tr>
+<tr><td>Repeated release</td><td>None (one release per run)</td><td><code>GlobalModel.repeat_release</code></td></tr>
+<tr><td>Diffusivity</td><td>1 (unit not stated in the code)</td><td><code>kh</code> in models/GlobalModel.py</td></tr>
+<tr><td>Velocity variables</td><td><code>surf_u</code>, <code>surf_v</code></td><td>models/GlobalModel.py</td></tr>
+<tr><td>Batch length</td><td>30 days, restart from previous file</td><td><code>inc_per_run</code>, generalrun_*.sh</td></tr>
+<tr><td>Slurm request</td><td>32 tasks, 1 node, 64 GB, 20 h, partition <code>coaps_q</code>, mail type NONE (uncommitted, 2026-11-13)</td><td>generalrun_hpc.sh</td></tr>
+<tr><td>Crop box</td><td>0&ndash;30&deg;N, 99&ndash;49&deg;W, then the region polygon</td><td><code>RegionalModel.bbox</code>, proj_io/global_data_io.py</td></tr>
+<tr><td>Hot-spot grid</td><td>0.1&deg;, 98.5&ndash;51.6&deg;W, 3.9&ndash;31&deg;N</td><td>2_ComputeHotSpots.py</td></tr>
+<tr><td>Statistics years</td><td>2017 to 2021</td><td><code>years = range(2017, 2022)</code>, Tables_*.py</td></tr>
+<tr><td>Rows per table</td><td>16 countries, remainder as "other countries"</td><td><code>MAX_ROWS = 15</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="tests" data-toc="Tests">
+<h2>Tests and validation</h2>
+<div class="viz" data-chart="stats" data-source="results" data-key="repo"></div>
+<p>The repository has no tests. None of the 41 tracked files is a test module, there is no <code>pytest</code>, <code>unittest</code> or continuous-integration configuration, and neither README nor <code>AGENTS.md</code> names a validation command. No test suite was therefore run, and nothing on this page is verified by one: the cropping, the decay counts, the table parsers and the hot-spot binning are all unverified by automated checks.</p>
+<p>Three observations about the current code follow from reading it, without running any pipeline script.</p>
+<ul>
+<li><code>models/GlobalModel.py</code> does not parse: line 37 is a bare <code>if</code>, and the restart branch refers to undefined names (<code>T0</code>, <code>T1</code>, <code>dynamic</code>). The file has been in this state since commit 5f884d2 (2022-05-23), so <code>GlobalModel.py</code> cannot be imported at the current commit. The other 28 Python files parse.</li>
+<li><code>2_ComputeHotSpots.py</code> imports <code>viz_utils</code> from the <code>eoas_pyutils</code> submodule, which is deleted in the working tree.</li>
+<li>All inputs and outputs are absolute paths on COAPS and RCC file systems (<code>/nexsan</code>, <code>/Net/work</code>, <code>/gpfs</code>), which are not present on this workstation.</li>
+</ul>
+<p>The table below lists the consistency checks that <code>summary/export_results.py</code> makes on the delivered numbers. They test whether the copies of the statistics agree with each other; they say nothing about whether the statistics are physically right.</p>
+<div class="viz" data-chart="table" data-source="results" data-key="checks"></div>
+<p>The only comparison against an independent calculation is the one the project itself made: the nested Caribbean experiment against the global experiment, shown in the <a href="#results">Results</a> tab. No comparison with observed litter (beach surveys, drifters) exists in the repository.</p>
+</section>
+
+<section id="results" data-toc="Results">
+<h2>Results</h2>
+<p>The numbers in this tab come from four Word files in <code>../StatsFromCaribbeanRun/</code> (dated 2022-05-20), which contain text copies of the statistics tables for 2017 to 2021, and from <code>../StatsFromGlobal/ReachedTablesDataCaribbean.json</code> (2021-11-05). The PDFs in the same folders are images of the same tables and were made on 2022-05-24, one day after commit 5f884d2. The message of the last commit, 49a2ace of 2022-11-21, says it was made "before running the tables again"; whether a later run happened, and where its output is, is unknown.</p>
+
+<h3>Caribbean experiment against the global experiment</h3>
+<p>The global experiment is the reference: it is the published model, and the Caribbean experiment is a nested regional rerun of it. The project compared them for three source countries and three receiving countries.</p>
+<div class="viz" data-chart="table" data-source="results" data-key="cmp_table"
+     data-caption="Totals in tons for the first and last year. Ratio is Caribbean divided by global. Venezuela agrees within 9% as a source and 3% as a receiver; Haiti and the Dominican Republic are about twice as large as sources in the Caribbean experiment."></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(26rem,100%),1fr));gap:6px 18px">
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.from_VEN" data-title="Source: Venezuela" data-options='{"height": "short"}'></div>
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.from_DOM" data-title="Source: Dominican Republic" data-options='{"height": "short"}'></div>
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.from_HTI" data-title="Source: Haiti" data-options='{"height": "short"}'></div>
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.to_VEN" data-title="Receiver: Venezuela" data-options='{"height": "short"}'></div>
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.to_CUB" data-title="Receiver: Cuba" data-options='{"height": "short"}'></div>
+<div class="viz" data-chart="series" data-source="results" data-key="cmp.to_DOM" data-title="Receiver: Dominican Republic" data-options='{"height": "short"}'></div>
+</div>
+<p>For Venezuela the two experiments stay close in every year. For Haiti and the Dominican Republic the Caribbean totals are 1.7 times the global ones in 2017 and 2.1 to 2.2 times in 2021, and the gap widens every year. The project's own note (<code>Summary.docx</code>) states that the two experiments are consistent for countries with large amounts of MPW and that the regional values "may be considered as more accurate"; the repository contains no evidence for or against that judgement, and no explanation of the factor of two.</p>
+<div class="viz" data-chart="table" data-source="results" data-key="fate_table" data-title="Where the MPW of three source countries is at the end of 2021"
+     data-caption="Percent of each country's total. The global tables have no out-of-domain category. In the Caribbean experiment a smaller share of Haitian and Dominican MPW has beached (31%) than in the global experiment (58 to 59%)."></div>
+<div class="viz" data-chart="table" data-source="results" data-key="top_table" data-title="Four largest partners in 2021"
+     data-caption="For a source country, the coasts where its MPW beached; for a receiving country, the countries the MPW came from. Percent of the country's total. The ranking of partners is nearly the same in both experiments."></div>
+<div class="figure-grid">
+<figure>
+  <img src="figures/caribbean_vs_global_Venezuela.png" alt="Two bar charts for Venezuela comparing Caribbean (blue) and Global (orange) percentages of MPW for the ten largest partner countries, from Venezuela on the left and to Venezuela on the right. Bars are nearly equal.">
+  <figcaption>Page for Venezuela from <code>Caribbean_vs_Global.pdf</code>, drawn by <code>Tables_2_Global_vs_Caribbean.py</code> with the 2021 tables. Existing project figure.</figcaption>
+</figure>
+<figure>
+  <img src="figures/caribbean_vs_global_Haiti.png" alt="Two bar charts for Haiti comparing Caribbean (blue) and Global (orange) percentages. From Haiti: Cuba 12.6 against 20.5 percent, United States about 7 against 17 percent. To Haiti: Haiti about 70 against 42 percent, Dominican Republic about 28 against 55 percent.">
+  <figcaption>The same page for Haiti, where the experiments differ most. Existing project figure. The PDF has 16 pages; it has no page for Cuba or the Dominican Republic, and one page is blank.</figcaption>
+</figure>
+</div>
+
+<h3>All countries, Caribbean experiment</h3>
+<div class="viz" data-chart="series" data-source="results" data-key="totals"
+     data-caption="Sums over the countries listed each year (26 source countries; 29 to 36 receiving countries, so the lower curve mixes a changing set). The source total grows from 1.04 to 1.40 million tons between the 2017 and 2021 tables."></div>
+<p>Three sources, Haiti (309,408 t), Venezuela (299,984 t) and the Dominican Republic (280,160 t), account for 64% of the 1,399,951 t released from the 26 listed countries through 2021. The largest receivers in 2021 are Venezuela (151,529 t), the United States (115,471 t), Mexico (71,944 t) and Cuba (64,904 t).</p>
+<div class="viz" data-chart="table" data-source="results" data-key="all_from" data-title="MPW released from each country, cumulative from 2010 to December of the year (tons)"></div>
+<div class="viz" data-chart="table" data-source="results" data-key="all_to" data-title="MPW beached on each country, cumulative from 2010 to December of the year (tons)"
+     data-caption="A dash means the country has no table for that year."></div>
+<div class="figure-grid">
+<figure>
+  <img src="figures/reached_table_Venezuela_2021.png" alt="Table titled Venezuela exports approximately 299,984 tons from 2010 to 2021; 230,915 (77.0%) end up in the beach, 46,996 (15.7%) in the ocean, 22,074 (7.4%) out of the Caribbean. Two columns list waste from Venezuela by receiving country and waste towards Venezuela by source country.">
+  <figcaption>One page of the delivered tables (<code>ReachedTablesData_2021.pdf</code>, Venezuela), produced by <code>Tables_1_MakeTables_Caribbean.py</code>. There is one such PDF per year from 2017 to 2021. Existing project figure.</figcaption>
+</figure>
+<figure>
+  <img src="figures/multiyear_bars_Venezuela.png" alt="Two grouped bar charts for Venezuela with one bar per year 2017 to 2021 for the ten largest partner countries; percentages change little between years.">
+  <figcaption>The Venezuela page of <code>MultiYearBarPlots.pdf</code> (<code>Tables_1_Make_BarPlot_by_Country_Multiple_Years.py</code>): shares by partner country for each year. Existing project figure.</figcaption>
+</figure>
+</div>
+
+<h3>November 2021 table from the global run</h3>
+<p>Before the nested experiment existed, <code>Regional_Stats_From_Global.py</code> reduced the global table to 31 Caribbean countries. Its Venezuela total, 261,310 t, is within 2 t of the global 2019 value above, which indicates that this table covers 2010 to 2019.</p>
+<div class="viz" data-chart="table" data-source="results" data-key="global_nov2021"
+     data-caption="From ../StatsFromGlobal/ReachedTablesDataCaribbean.json. Exported is the country's MPW entering the ocean; received is MPW beached on the country."></div>
+
+<h3>Hot spots and animations</h3>
+<figure class="wide">
+  <img src="figures/histogram_2010-2021.png" alt="Map of the Caribbean Sea and Gulf of Mexico over satellite imagery with a red density field on a logarithmic colour bar from 10 to the 5 to 10 to the 12; the highest values line the coasts of the Gulf of Mexico, Central America, Venezuela, Cuba and Hispaniola.">
+  <figcaption>Accumulated 0.1&deg; histogram of the uniform-release experiment, 2010 to 2021, as written by <code>2_ComputeHotSpots.py</code> (existing figure <code>Extra_Figures_Videos/HotSpots/Histogram_2010-2021.png</code>, May 2022). Values are highest in the cells next to the coast. The colour-bar unit is not stated.</figcaption>
+</figure>
+<div class="figure-grid">
+<figure><img src="figures/hotspot_Winter_uniform.png" alt="Map titled Hotspots in Winter with coloured circles along the coasts in four classes of particle count; the largest are on Cuba, Hispaniola and the Central American coast."><figcaption>Winter.</figcaption></figure>
+<figure><img src="figures/hotspot_Spring_uniform.png" alt="Map titled Hotspots in Spring; large circles along the western Gulf of Mexico coast, Cuba and Central America."><figcaption>Spring.</figcaption></figure>
+<figure><img src="figures/hotspot_Summer_uniform.png" alt="Map titled Hotspots in Summer; large circles along the northwestern Gulf of Mexico coast and Cuba."><figcaption>Summer.</figcaption></figure>
+<figure><img src="figures/hotspot_Fall_uniform.png" alt="Map titled Hotspots in Fall; few large circles, mainly on Cuba."><figcaption>Fall.</figcaption></figure>
+</div>
+<p>The four seasonal maps of coastal hot spots for the uniform release are delivered project figures (<code>Extra_Figures_Videos/hotspot_*_uniform.png</code>). No script in this repository writes files with these names or this layout, so their code and parameters are not documented here. They show the largest classes on Cuba, Hispaniola and the Central American coast in winter and along the western Gulf of Mexico in spring and summer.</p>
+<div class="figure-grid">
+<figure><img src="figures/nested_model_mpw_2013-02-20.png" alt="Map titled Nested Caribbean model, 2013-02-20, with dark particle trails filling the Caribbean Sea and Gulf of Mexico and red markers along the coasts."><figcaption>Nested Caribbean experiment with MPW-weighted releases on 2013-02-20 (existing figure).</figcaption></figure>
+<figure><img src="figures/frame_trinidad_tobago_2015-12-19.png" alt="Map titled Trinidad and Tobago, 2015-12-19, with blue particle trails spreading from Trinidad across the Caribbean Sea into the Gulf of Mexico."><figcaption>Frame of the Trinidad and Tobago animation, 2015-12-19 (existing figure). Animations also exist for Antigua and Barbuda, Puerto Rico and the US Virgin Islands, and Saint Lucia.</figcaption></figure>
+</div>
+</section>
+
+<section id="limitations" data-toc="Limitations">
+<h2>Limitations and next steps</h2>
+<p>The results stop at December 2021. The global model now reaches December 2025 in the sibling repository <code>ocean_litter</code>, but the nested Caribbean experiment, the statistics tables and the hot-spot maps have not been extended, so this page cannot say anything about 2022&ndash;2025.</p>
+<p>The repository does not contain the full chain that produced its results. The nested Caribbean trajectories and the per-country statistics tables were made by code that lives elsewhere, and the conversion from particles to tons is not documented here. The scripts in this repository reformat and plot those tables, which means a rerun from this repository alone is not possible.</p>
+<p>The code cannot run as it stands on this workstation. <code>models/GlobalModel.py</code> has a syntax error, the <code>eoas_pyutils</code> submodule is deleted in the working tree, the <code>img_viz</code> and <code>viz_utils</code> modules are not in either environment file, and every data path points to a COAPS or RCC file system. The environment file for OceanParcels pins Python 3.6 and leaves the OceanParcels version open, so the version that produced the runs is unknown.</p>
+<p>The comparison between experiments covers three source and three receiving countries in the text tables, and 15 countries in the bar-plot PDF. The factor of about two between the experiments for Haiti and the Dominican Republic is unexplained. Two small inconsistencies exist in the delivered copies: one Cuba block is labelled with the wrong experiment, and the 2017 total for MPW beached on Venezuela differs by 6 t between two documents.</p>
+<p>No result has been compared with observations, and the hot-spot scaling to tons is marked for review in the code. The statistics describe where modelled particles go under one configuration (winds and diffusion on, unbeaching off, by the run names); they are not measured quantities of litter.</p>
+<p>Reasonable next steps, in order of dependence: decide whether to extend the Caribbean analysis with the 2022&ndash;2025 global output; locate and record the code that made the nested runs and the statistics tables; repair or remove the unused model driver; commit or discard the 20 pending entries; and add tests for the table parsers, which can be exercised with the text copies already in the project folder.</p>
+</section>
+
+<section id="reproduce" data-toc="Reproduce">
+<h2>Reproduce</h2>
+<p>The commands below are the ones the repository documents. They were not run for this page, and they require the COAPS file systems.</p>
+<pre><code># environments (README.md, envs/)
+conda env create -f envs/geoeoas.yml          # analysis, tables, plots
+conda env create -f envs/py3_parcels_mpi.yml  # OceanParcels with MPI
+
+# global model driver (README.md); does not import at commit 49a2ace
+python GlobalModel.py 2010-01-01:0 2010-03-11:0 True False False TEST 10
+bash HPC_RUN.sh                               # one launcher per month, 2010-2019
+
+# crop the global output to the region, then count particles
+python 0_Crop_Global_Data.py
+python 0_Crop_Keeping_Netcdf_Format.py
+python 1_RegionalStats.py
+
+# statistics tables for 2017-2021
+python Tables_0_Make_JSON_Caribbean_Data.py
+python Tables_1_MakeTables_Caribbean.py
+python Tables_1_Make_BarPlot_by_Country_Multiple_Years.py
+python Tables_2_Global_vs_Caribbean.py
+
+# hot spots
+python 2_ComputeHotSpots.py</code></pre>
+<p>The page itself rebuilds from files that are present locally. <code>export_results.py</code> uses only the Python standard library.</p>
+<pre><code>python summary/export_results.py
+python ~/.claude/skills/pulse-project-summary/scripts/build_summary.py summary
+python -m http.server 8766 --bind 127.0.0.1 --directory summary</code></pre>
+<p>There is no test command to run. The generated diagrams can be regenerated from <code>summary/figures/pipeline.prompt.txt</code> and <code>method.prompt.txt</code>.</p>
+</section>
+
+<section id="codemap" data-toc="Code map">
+<h2>Code map</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Path</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>config/MainConfig.py</code>, <code>config/params.py</code></td><td>Paths, time step, output frequency, crop box.</td></tr>
+<tr><td><code>GlobalModel.py</code></td><td>Command-line driver: batches of days with restart files, optional MPI.</td></tr>
+<tr><td><code>models/GlobalModel.py</code></td><td>Field set, particle set and kernels for one batch. Does not parse at the current commit.</td></tr>
+<tr><td><code>mykernels/</code></td><td>Advection with beaching flag, beach test, unbeaching, Brownian diffusion, periodic boundary; particle class with beaching state.</td></tr>
+<tr><td><code>proj_utils_loc/io_hycom.py</code></td><td>Selects HYCOM files by date; adds diffusivity and unbeaching fields.</td></tr>
+<tr><td><code>HPC_RUN.sh</code>, <code>generalrun_hpc.sh</code>, <code>generalrun_coaps.sh</code>, <code>generalrun_coaps_extra_year.sh</code></td><td>Launchers, one job per monthly release. <code>generalrun_hpc.sh</code> has an uncommitted change (mail type NONE); <code>generalrun_coaps_extra_year.sh</code> is untracked.</td></tr>
+<tr><td><code>0_Crop_Global_Data.py</code>, <code>0_Crop_Keeping_Netcdf_Format.py</code>, <code>proj_io/</code></td><td>Crop the global trajectories to the Caribbean polygon (pickle per month, or NetCDF per release).</td></tr>
+<tr><td><code>1_RegionalStats.py</code></td><td>Daily particle counts in the region with exponential decay.</td></tr>
+<tr><td><code>1_Display_Global_Data.py</code>, <code>1_Analyze_Data*.ipynb</code>, <code>global_view_caribbean.ipynb</code>, <code>examples/</code></td><td>Exploratory displays and notebooks, with HTML exports.</td></tr>
+<tr><td><code>Regional_Stats_From_Global.py</code>, <code>Regional_Stats_Image_Generator.py</code></td><td>Caribbean subset of the global table and its table images (November 2021).</td></tr>
+<tr><td><code>Tables_0_Make_JSON.py</code>, <code>Tables_0_Make_JSON_Caribbean_Data.py</code></td><td>Parse yearly statistics text tables to JSON and CSV. Uncommitted change of the output path.</td></tr>
+<tr><td><code>Tables_1_MakeTables_Caribbean.py</code>, <code>Tables_1_Make_BarPlot_by_Country_Multiple_Years.py</code>, <code>Tables_2_Global_vs_Caribbean.py</code>, <code>pngTopdf.sh</code></td><td>Table images, multi-year bar plots, Caribbean against global bar plots, and their PDFs.</td></tr>
+<tr><td><code>2_ComputeHotSpots.py</code>, <code>2_AgregateOutputsUniform.py</code></td><td>0.1&deg; histograms per release, merged map and video; an unfinished script to concatenate releases.</td></tr>
+<tr><td><code>GenerateColorScheme_ParticleViz_*.py</code>, <code>ColorScheme.json</code>, <code>outputs/</code></td><td>Colour schemes by country for the particle animation tool.</td></tr>
+<tr><td><code>data/</code> (untracked)</td><td>Release locations and weights, uniform coastal points, country list, region shapefile and images.</td></tr>
+<tr><td><code>docs/</code>, <code>Papers/</code>, <code>ProposalDocs/</code> (untracked)</td><td>Copies of the Word summaries, reference documents and proposal material.</td></tr>
+<tr><td><code>envs/geoeoas.yml</code>, <code>envs/py3_parcels_mpi.yml</code></td><td>Conda environments.</td></tr>
+<tr><td><code>../StatsFromCaribbeanRun/</code>, <code>../StatsFromGlobal/</code>, <code>../Extra_Figures_Videos/</code></td><td>Delivered tables, plots, maps and videos, one level above the repository.</td></tr>
+<tr><td><code>summary/</code></td><td>This page: <code>content.html</code>, <code>export_results.py</code>, <code>data/results.json</code>, <code>figures/</code>.</td></tr>
+</tbody></table></div>
+</section>

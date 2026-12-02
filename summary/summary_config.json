@@ -1,0 +1,7 @@
+{"name": "cobsea_marine_debris",
+ "title": "Caribbean marine litter: regional statistics from the COAPS Lagrangian model",
+ "page_title": "Caribbean Litter Summary",
+ "subtitle": "Repository olmozavala/cobsea_marine_debris &middot; PULSE Lab / COAPS, Florida State University &middot; code at commit 49a2ace (2022-11-21) plus 20 uncommitted entries &middot; results dated May 2022, covering 2010 to December 2021",
+ "description": "Current state of the cobsea_marine_debris repository: what it computes, what is tested, and the 2017-2021 Caribbean statistics compared with the global model.",
+ "footer": "Maintained by Olmo Zavala-Romero. Built with summary/export_results.py and the pulse-project-summary build script from files already in the repository and its project folder; no model run or table script was executed for this page.",
+ "theme_key": "caribbean-litter-hotspots-summary-theme"}
